@@ -27,8 +27,19 @@ Next steps, best fit first. Check items off as they land.
 - [X] Check `PROJECTS.md` and `docs/` for stale references.
 - [ ] Run the reflection and planner paths against a live model on more than one prompt.
 
+## Agent frameworks and observability
+
+- [ ] Evaluate optional Langfuse tracing and evaluation dashboards; keep the integration
+  opt-in and outside the stdlib-only core, with local self-hosting as the default.
+- [ ] Reassess LangGraph if the agent needs durable, resumable workflows or human approval
+  steps; current plan/execute flow does not require it.
+- [ ] Reassess LangChain only if its integrations provide clear value over the existing
+  tools, routing, and agent loop; avoid adding it to the core without a concrete need.
+
 ## What next
 
 1. Whisper voice input and Piper voice output.
 2. Install and evaluate `qwen3:14b` routing on representative hard prompts.
 3. Run the reflection and planner paths against a live model on more than one prompt.
+4. Evaluate optional Langfuse observability; revisit LangGraph and LangChain when workflow
+   needs justify their added dependencies.
