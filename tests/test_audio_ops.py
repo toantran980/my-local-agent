@@ -83,7 +83,7 @@ def test_transcribe_audio_reports_missing_dependency(tmp_path, monkeypatch):
     source = tmp_path / "sample.wav"
     source.write_bytes(b"audio")
     monkeypatch.setenv("AUDIO_DIRS", str(tmp_path))
-    monkeypatch.delitem(sys.modules, "faster_whisper", raising=False)
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)
     audio._load_model.cache_clear()
 
     try:
