@@ -143,6 +143,23 @@ workspace. The default model is installed with `ollama pull qwen2.5vl:7b`.
 Follow [docs/VISION.md](docs/VISION.md) to connect the tool and configure its
 image access limits.
 
+## 7. Audio transcription (optional)
+
+The `audio_ops` MCP server transcribes audio files in `workspace/` and
+synthesizes speech with a locally installed Piper voice. Rebuild mcpo:
+
+```bash
+wsl bash -lc 'cd "${MY_LOCAL_AGENT_ROOT:-$(pwd)}" && docker compose build mcpo && docker compose up -d mcpo'
+```
+
+Download a Piper voice with
+`docker compose exec mcpo python -m piper_tts.download_voices en_US-lessac-medium --data-dir /workspace/voices`.
+Call `transcribe_audio` with a supported file path such as
+`/workspace/meeting.wav`, or `speak_text` with text and a new workspace WAV
+path. Audio stays within the configured workspace allowlist; Whisper may
+download its model on first use. See [docs/AUDIO.md](docs/AUDIO.md) for voice
+setup, supported formats, size limits, and configuration.
+
 ## Troubleshooting
 
 | Symptom                                                      | Fix                                                                                                                                                                                                                                                                                        |
@@ -157,6 +174,7 @@ image access limits.
 For model and environment settings, see [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 For read-only access to your other project directories, see [PROJECTS.md](PROJECTS.md).
 For image question answering, see [docs/VISION.md](docs/VISION.md).
+For audio transcription, see [docs/AUDIO.md](docs/AUDIO.md).
 
 Inference and agent data are local by default. The optional `fetch` MCP server
 can make HTTP requests when explicitly used.

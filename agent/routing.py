@@ -18,6 +18,8 @@ from agent.config import (
 TECHNICAL_TERMS = {
     "api", "database", "security", "authentication", "concurrency",
     "performance", "test", "tests", "pipeline", "architecture", "multiple",
+    "vector", "hybrid", "retrieval", "rerank", "reranking", "reranked",
+    "embedding", "ranking",
 }  # fmt: skip
 
 
@@ -30,12 +32,13 @@ def prompt_complexity(prompt: str) -> int:
         bool(
             re.search(
                 r"\b(fix|refactor|debug|troubleshoot|migrate|architect|optimize|integrate|"
-                r"investigate|design)\b",
+                r"investigate|design|analy[sz]e|explain|review|compare|trace|verify|inspect)\b",
                 lowered,
             )
         )
     )
-    score += int(len(set(words) & TECHNICAL_TERMS) >= MIN_TECHNICAL_TERMS)
+    technical_words = {part for word in words for part in word.split("-")}
+    score += int(len(technical_words & TECHNICAL_TERMS) >= MIN_TECHNICAL_TERMS)
     score += int(bool(re.search(r"\b(across files|end.to.end|multiple steps|and also)\b", lowered)))
     return score
 

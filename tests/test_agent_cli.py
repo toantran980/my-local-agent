@@ -204,6 +204,14 @@ class AgentFeatureTests(unittest.TestCase):
             routed_model("Debug the API authentication failure and add regression tests."),
             "qwen3:14b",
         )
+        self.assertEqual(
+            routed_model(
+                "Use repository tools to inspect mcp/rag_ops.py and scripts/eval-rag.py. "
+                "Explain how vector-only, hybrid, query-rewrite, and reranked search modes "
+                "rank results."
+            ),
+            "qwen3:14b",
+        )
 
     def test_choose_model_falls_back_when_route_target_is_unavailable(self):
         with mock.patch("agent.routing.installed_models", return_value={"qwen3:8b"}):

@@ -2,8 +2,6 @@
 
 A local-first AI agent stack that pairs a stdlib-only terminal coding agent with Ollama, MCP tools, and a retrieval system running on a Windows/WSL2 workstation. It combines GPU-aware inference, guarded file changes, auditable tool runs, and repeatable evals in a self-hosted setup.
 
-![Terminal Demo](docs/demo.gif)
-
 ## Architecture
 
 ```mermaid
@@ -44,6 +42,7 @@ All published service ports bind to `127.0.0.1`. Ollama runs on the Windows host
 | [`mcp/projects_ops.py`](mcp/projects_ops.py)          | Optional read-only project, config, and log access                                                          |
 | [`mcp/rag_ops.py`](mcp/rag_ops.py)                    | Local embeddings, SQLite indexing, semantic and hybrid retrieval                                            |
 | [`mcp/vision_ops.py`](mcp/vision_ops.py)              | Allowlisted local image questions through Ollama vision models                                              |
+| [`mcp/audio_ops.py`](mcp/audio_ops.py)                | Workspace-confined local audio transcription and Piper text-to-speech                                       |
 | [`mcpo/config.json`](mcpo/config.json)                | MCP server configuration exposed to HTTP clients through mcpo                                               |
 | [`scripts/`](scripts) and [`eval/`](eval)            | Smoke checks, tool-use, RAG and vision evals, nightly triage                                                |
 

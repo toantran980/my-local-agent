@@ -4,16 +4,11 @@ Next steps, best fit first. Check items off as they land.
 
 ## Topic coverage
 
-- [X] **vision (biggest gap)**: `mcp/vision_ops.py` MCP server with a multimodal
-  Ollama model for read-only image question answering. See `docs/VISION.md`.
-  - [x] Add a small, non-sensitive image evaluation set for OCR, charts, and object questions.
-- [ ] **speech**: Whisper (`faster-whisper`) voice input and Piper voice output.
-  - [ ] Add a local audio transcription tool with supported-format, file-size, and workspace-path limits.
-  - [ ] Add optional local text-to-speech that writes output only under the workspace.
-- [ ] **NLP**: sentiment / text-classification tool; LoRA fine-tune of a small model
-  on audit trails.
+- [ ] **NLP**: sentiment / text-classification tool; consider LoRA fine-tuning only if
+  prompts and RAG do not meet a clearly measured need.
   - [ ] Define a small labeled evaluation set before selecting a classifier or fine-tuning data.
-  - [ ] Keep audit-trail training data redacted and opt-in.
+  - [ ] Use Hugging Face Transformers/PEFT for experiments; Kaggle is an optional hosted GPU.
+  - [ ] Keep any training data redacted and opt-in.
 - [ ] **generative AI**: local image generation (Stable Diffusion / ComfyUI) tool and a
   story-generation mode.
   - [ ] Prototype a local ComfyUI integration with generated files confined to the workspace.
@@ -22,24 +17,29 @@ Next steps, best fit first. Check items off as they land.
   - [ ] Record model, hardware, context length, warm-up, tokens/sec, and peak VRAM per run.
   - [ ] Save machine-readable results so runs can be compared over time.
 
-## Housekeeping
-
-- [X] Check `PROJECTS.md` and `docs/` for stale references.
-- [ ] Run the reflection and planner paths against a live model on more than one prompt.
-
 ## Agent frameworks and observability
 
-- [ ] Evaluate optional Langfuse tracing and evaluation dashboards; keep the integration
-  opt-in and outside the stdlib-only core, with local self-hosting as the default.
+- [ ] Add per-run model/tool latency and failure metrics to local audit logs; use these
+  measurements to decide whether dashboards or Langfuse are warranted.
 - [ ] Reassess LangGraph if the agent needs durable, resumable workflows or human approval
   steps; current plan/execute flow does not require it.
 - [ ] Reassess LangChain only if its integrations provide clear value over the existing
   tools, routing, and agent loop; avoid adding it to the core without a concrete need.
 
+## Retrieval and LLM quality
+
+- [ ] Expand the fixed RAG test set and compare chunking, embedding models, hybrid search,
+  query rewriting, and reranking; keep SQLite unless corpus-size or latency benchmarks
+  show a vector database is needed.
+- [ ] Add retrieval and generation latency breakdowns; report tail latency as well as
+  average wall time.
+- [ ] Calibrate the local LLM-as-judge against human-reviewed examples; treat its scores
+  as diagnostic, not as proof or the only quality gate.
+- [ ] Evaluate whether verified run memory is useful across separate sessions; measure
+  recall and relevance before adding automatic memory retrieval.
+
 ## What next
 
-1. Whisper voice input and Piper voice output.
-2. Install and evaluate `qwen3:14b` routing on representative hard prompts.
-3. Run the reflection and planner paths against a live model on more than one prompt.
-4. Evaluate optional Langfuse observability; revisit LangGraph and LangChain when workflow
-   needs justify their added dependencies.
+- [ ] Expand the fixed RAG test set and compare chunking, embedding models, hybrid search,
+  query rewriting, and reranking; keep SQLite unless corpus-size or latency benchmarks
+  show a vector database is needed.

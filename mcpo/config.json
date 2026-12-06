@@ -41,6 +41,20 @@
         "VISION_MAX_IMAGE_BYTES": "10485760"
       }
     },
+    "audio_ops": {
+      "command": "python",
+      "args": ["/opt/mcp/audio_ops.py"],
+      "env": {
+        "AUDIO_DIRS": "/workspace",
+        "AUDIO_MAX_BYTES": "26214400",
+        "HF_HOME": "/workspace/.cache/huggingface",
+        "WHISPER_MODEL": "small",
+        "WHISPER_DEVICE": "cpu",
+        "WHISPER_COMPUTE_TYPE": "int8",
+        "PIPER_MODEL": "/workspace/voices/en_US-lessac-medium.onnx",
+        "PIPER_MAX_OUTPUT_BYTES": "52428800"
+      }
+    },
     "projects_ops": {
       "command": "python",
       "args": ["/opt/mcp/projects_ops.py"],

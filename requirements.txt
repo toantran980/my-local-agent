@@ -8,6 +8,11 @@ mcpo
 uv
 fastapi<0.142
 
+# Local audio transcription MCP tool.
+faster-whisper
+# Local Piper text-to-speech MCP tool.
+piper-tts
+
 # CI-equivalent Python lint tools.
 ruff
 shellcheck-py

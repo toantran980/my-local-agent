@@ -6,3 +6,7 @@ uv
 mcp>=1.0.0,<2
 # Required by mcpo 0.0.20, which passes ssl_certfile to FastAPI().
 fastapi<0.142
+# Local audio transcription; the model is downloaded on first use.
+faster-whisper
+# Local Piper voice synthesis.
+piper-tts
