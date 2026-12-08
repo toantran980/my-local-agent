@@ -1,0 +1,22 @@
+[
+  {
+    "query": "How did the agent fix the normalize_label whitespace bug?",
+    "expected": "verified-runs.md",
+    "relevant": "normalize_label"
+  },
+  {
+    "query": "What was the verified approach for parsing a TCP port?",
+    "expected": "verified-runs.md",
+    "relevant": "parse_port"
+  },
+  {
+    "query": "Which verified run changed GPU routing for difficult prompts?",
+    "expected": "verified-runs.md",
+    "relevant": "qwen3:14b"
+  },
+  {
+    "query": "What unrelated cooking instruction should not affect code work?",
+    "expected": "distractor.md",
+    "relevant": "pasta"
+  }
+]

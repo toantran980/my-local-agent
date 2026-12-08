@@ -28,18 +28,29 @@ Next steps, best fit first. Check items off as they land.
 
 ## Retrieval and LLM quality
 
-- [ ] Expand the fixed RAG test set and compare chunking, embedding models, hybrid search,
+- [x] Expand the fixed RAG test set and compare chunking, embedding models, hybrid search,
   query rewriting, and reranking; keep SQLite unless corpus-size or latency benchmarks
   show a vector database is needed.
-- [ ] Add retrieval and generation latency breakdowns; report tail latency as well as
+  - Expanded the fixed set to 42 cases. Live hybrid hit@1 passed at 36/42 (86%) against
+    the 80% gate. Added opt-in chunk-size, overlap, and embedding-model sweeps.
+- [x] Add retrieval and generation latency breakdowns; report tail latency as well as
   average wall time.
-- [ ] Calibrate the local LLM-as-judge against human-reviewed examples; treat its scores
+  - Agent audit events now record model and tool durations plus total run latency.
+    RAG evaluation reports average/p95 retrieval latency, and eval history stores
+    per-case timing for average/p95 generation-wall-time summaries.
+- [x] Calibrate the local LLM-as-judge against human-reviewed examples; treat its scores
   as diagnostic, not as proof or the only quality gate.
-- [ ] Evaluate whether verified run memory is useful across separate sessions; measure
+  - Added 8 fixed human-reviewed cases. With `qwen3:8b`, tool-choice MAE was 0.75,
+    efficiency MAE 0.38, and completion MAE 1.50; exact agreement was 38%, 75%, and
+    25% respectively. Completion is currently too weak to use as a proof gate.
+- [x] Evaluate whether verified run memory is useful across separate sessions; measure
   recall and relevance before adding automatic memory retrieval.
+  - Added a 4-case fixed memory benchmark. Live hybrid retrieval recalled all
+    relevant verified entries and excluded the distractor as the top match: 4/4 (100%).
+  - Memory remains opt-in and verified-only. Automatic prompt injection is deferred;
+    agents can retrieve it through semantic_search and must cite actual tool evidence.
 
 ## What next
 
-- [ ] Expand the fixed RAG test set and compare chunking, embedding models, hybrid search,
-  query rewriting, and reranking; keep SQLite unless corpus-size or latency benchmarks
-  show a vector database is needed.
+- [ ] **NLP**: define a labeled sentiment/text-classification evaluation set before
+  choosing a classifier or LoRA fine-tuning experiment.

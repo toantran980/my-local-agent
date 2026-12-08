@@ -5,7 +5,7 @@ SHELL := /bin/bash
 ROOT := $(shell pwd)
 MY_LOCAL_AGENT_ROOT ?= $(ROOT)
 
-.PHONY: up down build restart logs test eval eval-tool-use eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
+.PHONY: up down build restart logs test eval eval-tool-use eval-memory eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
 
 # ── Core stack ──────────────────────────────────────────────────
 up:
@@ -54,6 +54,9 @@ eval-rag:
 
 eval-tool-use:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-tool-use.py'
+
+eval-memory:
+	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-memory.py'
 
 eval-vision:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-vision.py'

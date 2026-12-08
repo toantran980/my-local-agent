@@ -102,7 +102,9 @@ passed=0
 total=0
 failures=()
 START_SECONDS=$SECONDS
+CASE_SECONDS=()
 for casefile in eval/cases/*.json; do
+  CASE_START=$SECONDS
   name="$(basename "$casefile" .json)"
   build_prompt "$casefile"
   reply="$(ask_model "$TMP")"
@@ -122,16 +124,19 @@ for casefile in eval/cases/*.json; do
     echo "      reply head: $(printf '%s' "$reply" | head -c 120)"
     failures+=("$name")
   fi
+  CASE_SECONDS+=($((SECONDS - CASE_START)))
 done
 
 TS="$(python3 -c 'import datetime; print(datetime.datetime.now(datetime.timezone.utc).isoformat())')"
 ELAPSED=$((SECONDS - START_SECONDS))
-python3 - "$TS" "$MODEL" "$passed" "$total" "$ELAPSED" <<'PY'
+python3 - "$TS" "$MODEL" "$passed" "$total" "$ELAPSED" "${CASE_SECONDS[*]}" <<'PY'
 import json, sys
-ts, model, p, t, secs = sys.argv[1:]
+ts, model, p, t, secs = sys.argv[1:6]
+case_seconds = [int(value) for value in sys.argv[6].split()] if sys.argv[6] else []
 with open("eval/history.jsonl", "a") as fh:
     fh.write(json.dumps({"ts": ts, "model": model, "passed": int(p),
-                         "total": int(t), "seconds": int(secs)}) + "\n")
+                         "total": int(t), "seconds": int(secs),
+                         "case_seconds": case_seconds}) + "\n")
 PY
 
 echo "----"

@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 import sys
+import time
 import urllib.error
 from dataclasses import replace
 from pathlib import Path
@@ -44,8 +45,16 @@ def verification_failure(tools: LocalTools, mode: str, audit_file: Path) -> str 
     if mode != "agent" or not tools.pending_writes:
         return None
     if tools.tests_dirty:
+        started = time.perf_counter()
         result = tools.call("run_tests", {})
-        audit(audit_file, {"event": "auto_verification", "result": result})
+        audit(
+            audit_file,
+            {
+                "event": "auto_verification",
+                "result": result,
+                "seconds": round(time.perf_counter() - started, 3),
+            },
+        )
     if tools.last_test_passed() is False and tools.caused_by_staged_changes():
         return tools.test_results[-1]
     return None
@@ -82,6 +91,10 @@ class _AgentRun:
         self.reflections = 0
         self.citation_retries = 0
         self.tool_call_count = 0
+        self.model_seconds = 0.0
+        self.tool_seconds = 0.0
+        self.model_call_count = 0
+        self.run_started = time.perf_counter()
 
     def route_model(self) -> None:
         requested_model = routed_model(self.prompt)
@@ -117,13 +130,42 @@ class _AgentRun:
             return cached
         send = post_stream if self.stream and self.mode != "plan" else post
         for _ in range(MAX_TOOL_STEPS):
-            response = send(
-                self.url,
+            started = time.perf_counter()
+            try:
+                response = send(
+                    self.url,
+                    {
+                        "model": self.model,
+                        "messages": self.messages,
+                        "tools": tool_definitions(self.mode),
+                        "stream": False,
+                    },
+                )
+            except Exception as exc:
+                elapsed = time.perf_counter() - started
+                self.model_seconds += elapsed
+                self.model_call_count += 1
+                self.model_call_count += 1
+                audit(
+                    self.audit_file,
+                    {
+                        "event": "model_call",
+                        "model": self.model,
+                        "seconds": round(elapsed, 3),
+                        "success": False,
+                        "error": type(exc).__name__,
+                    },
+                )
+                raise
+            elapsed = time.perf_counter() - started
+            self.model_seconds += elapsed
+            audit(
+                self.audit_file,
                 {
+                    "event": "model_call",
                     "model": self.model,
-                    "messages": self.messages,
-                    "tools": tool_definitions(self.mode),
-                    "stream": False,
+                    "seconds": round(elapsed, 3),
+                    "success": True,
                 },
             )
             message = response["choices"][0]["message"]
@@ -154,7 +196,13 @@ class _AgentRun:
             return None
         if answer is None:
             return None
-        audit(self.audit_file, {"event": "semantic_cache_hit"})
+        audit(
+            self.audit_file,
+            {
+                "event": "semantic_cache_hit",
+                "seconds": round(time.perf_counter() - self.run_started, 3),
+            },
+        )
         return RunResult(answer, {}, self.audit_file)
 
     def _final_answer(self, message: dict[str, Any]) -> RunResult | None:
@@ -207,7 +255,20 @@ class _AgentRun:
     def _finish(self, answer: str, streamed: bool) -> RunResult:
         tests_passed = self.tools.verified_outcome()
         self._persist(answer, tests_passed)
-        audit(self.audit_file, {"event": "run_finished", "mode": self.mode, "answer": answer})
+        audit(
+            self.audit_file,
+            {
+                "event": "run_finished",
+                "mode": self.mode,
+                "answer": answer,
+                "latency": {
+                    "total_seconds": round(time.perf_counter() - self.run_started, 3),
+                    "model_seconds": round(self.model_seconds, 3),
+                    "tool_seconds": round(self.tool_seconds, 3),
+                    "model_calls": self.model_call_count,
+                },
+            },
+        )
         outcome = {
             "tests_passed": tests_passed,
             "test_output": self._last_test_output(),
@@ -251,7 +312,10 @@ class _AgentRun:
                 arguments = None
             name = function.get("name", "")
             invalid = validate_arguments(name, arguments, self.mode)
+            started = time.perf_counter()
             result = invalid or self.tools.call(name, arguments)
+            elapsed = time.perf_counter() - started
+            self.tool_seconds += elapsed
             audit(
                 self.audit_file,
                 {
@@ -260,6 +324,8 @@ class _AgentRun:
                     "tool": name,
                     "arguments": arguments,
                     "result": result,
+                    "seconds": round(elapsed, 3),
+                    "success": not result.startswith("ERROR:"),
                 },
             )
             self.messages.append(

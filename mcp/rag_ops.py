@@ -355,6 +355,7 @@ def index_sources() -> str:
     """
     size = int(_env("CHUNK_CHARS", "1200"))
     overlap = int(_env("CHUNK_OVERLAP", "200"))
+    embed_model = _env("EMBED_MODEL", "nomic-embed-text")
     max_bytes = int(_env("MAX_FILE_BYTES", "200000"))
     conn = _db()
     seen, updated, chunks_added = set(), 0, 0
@@ -369,7 +370,9 @@ def index_sources() -> str:
                 text = p.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            sha = hashlib.sha256(f"{CHUNKER_VERSION}\0{text}".encode()).hexdigest()
+            sha = hashlib.sha256(
+                f"{CHUNKER_VERSION}\0{size}\0{overlap}\0{embed_model}\0{text}".encode()
+            ).hexdigest()
             row = conn.execute("SELECT sha FROM files WHERE path=?", (key,)).fetchone()
             if row and row[0] == sha:
                 continue

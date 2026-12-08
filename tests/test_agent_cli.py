@@ -405,6 +405,26 @@ class AgentFeatureTests(unittest.TestCase):
         self.assertEqual(result.answer, "plain answer")
         self.assertEqual(post.call_count, 1)
 
+    def test_run_audit_records_model_and_tool_latency(self):
+        result, _ = self._agent(
+            [_reply(calls=[{"id": "1", "function": {"name": "git_status", "arguments": "{}"}}]),
+             _reply("done")],
+            [],
+        )
+        events = [
+            json.loads(line)
+            for line in result.audit_file.read_text(encoding="utf-8").splitlines()
+        ]
+        model_events = [event for event in events if event["event"] == "model_call"]
+        tool_events = [event for event in events if event["event"] == "tool_called"]
+        finished = next(event for event in events if event["event"] == "run_finished")
+        self.assertEqual(len(model_events), 2)
+        self.assertEqual(len(tool_events), 1)
+        self.assertTrue(all("seconds" in event for event in model_events + tool_events))
+        self.assertIn("total_seconds", finished["latency"])
+        self.assertIn("model_seconds", finished["latency"])
+        self.assertIn("tool_seconds", finished["latency"])
+
     def test_reflection_retries_once_then_passes(self):
         replies = [
             _reply(calls=[_write_call()]),

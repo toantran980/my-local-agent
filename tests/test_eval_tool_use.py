@@ -93,3 +93,42 @@ def test_latest_audit_file_uses_newest_iso_date(tmp_path):
     latest.touch()
 
     assert evaluation.latest_audit_file(tmp_path) == latest
+
+
+def test_load_calibration_validates_human_scores(tmp_path):
+    calibration = tmp_path / "judge.json"
+    calibration.write_text(json.dumps([
+        {
+            "run": {"mode": "ask", "prompt": "q", "tools": [], "answer": "a", "apply": False},
+            "human": {"tool_choice": 5, "efficiency": 5, "completion": 5},
+        }
+    ]), encoding="utf-8")
+
+    cases = evaluation.load_calibration(calibration)
+
+    assert len(cases) == 1
+
+
+def test_calibrate_judge_reports_mae_and_agreement(monkeypatch, tmp_path, capsys):
+    cases = [
+        {
+            "run": {"mode": "ask", "prompt": "q", "tools": [], "answer": "a", "apply": False},
+            "human": {"tool_choice": 4, "efficiency": 3, "completion": 5},
+        },
+        {
+            "run": {"mode": "ask", "prompt": "q2", "tools": [], "answer": "a2", "apply": False},
+            "human": {"tool_choice": 2, "efficiency": 5, "completion": 3},
+        },
+    ]
+    judged = [
+        {"tool_choice": 5, "efficiency": 3, "completion": 4, "evidence": "one"},
+        {"tool_choice": 2, "efficiency": 4, "completion": 3, "evidence": "two"},
+    ]
+    monkeypatch.setattr(evaluation, "judge_run", lambda *_args: judged.pop(0))
+
+    report = evaluation.calibrate_judge(cases, "qwen3:8b", "http://localhost:11434")
+
+    assert report["tool_choice"]["mae"] == pytest.approx(0.5)
+    assert report["tool_choice"]["exact_rate"] == pytest.approx(0.5)
+    assert report["tool_choice"]["within_one_rate"] == pytest.approx(1.0)
+    assert "Calibration 1:" in capsys.readouterr().out

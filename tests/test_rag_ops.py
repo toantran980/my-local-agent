@@ -161,6 +161,27 @@ def test_index_and_search_roundtrip(tmp_path, monkeypatch):
     assert "removed 1 stale" in rag.index_sources()
 
 
+def test_index_cache_changes_with_chunk_and_embedding_settings(tmp_path, monkeypatch):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "doc.md").write_text("# Topic\n" + ("text " * 100))
+    monkeypatch.setenv("RAG_SOURCES", str(src))
+    monkeypatch.setenv("RAG_DB", str(tmp_path / "idx" / "i.db"))
+    monkeypatch.setenv("CHUNK_CHARS", "120")
+    monkeypatch.setenv("CHUNK_OVERLAP", "20")
+    monkeypatch.setenv("EMBED_MODEL", "embed-a")
+    monkeypatch.setattr(rag, "embed", lambda texts: [[1.0] for _ in texts])
+
+    assert "1 changed file(s)" in rag.index_sources()
+    assert "0 changed file(s)" in rag.index_sources()
+
+    monkeypatch.setenv("CHUNK_CHARS", "240")
+    assert "1 changed file(s)" in rag.index_sources()
+
+    monkeypatch.setenv("EMBED_MODEL", "embed-b")
+    assert "1 changed file(s)" in rag.index_sources()
+
+
 def test_rerank_orders_by_score_and_keeps_ties_stable():
     hits = [(0.9, "a", 0, "A"), (0.8, "b", 0, "B"), (0.7, "c", 0, "C")]
     out = rag.rerank("q", hits, grade=lambda q, texts: [3, 9, 3])

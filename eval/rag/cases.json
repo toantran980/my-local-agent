@@ -29,5 +29,16 @@
   { "query": "What happens if embedding takes too long?", "expected": "timeouts.md" },
   { "query": "Which helper subtracts the model weights, cache, and headroom from GPU memory?", "expected": "code-sample.py" },
   { "query": "What code masks a bearer credential before audit logging?", "expected": "code-sample.py" },
-  { "query": "Which method uses a larger model for difficult prompts?", "expected": "code-sample.py" }
+  { "query": "Which method uses a larger model for difficult prompts?", "expected": "code-sample.py" },
+  { "query": "What is the authentication policy for the Ollama endpoint?", "expected": "network.md" },
+  { "query": "When should I use the ask, plan, or agent mode?", "expected": "modes.md" },
+  { "query": "How can I inspect GPU memory usage for resident models?", "expected": "gpu-monitoring.md" },
+  { "query": "What is the backup process for the workspace and model cache?", "expected": "backup.md" },
+  { "query": "How are dates and times chosen for the nightly triage report?", "expected": "triage.md" },
+  { "query": "Which model setting controls the maximum context length?", "expected": "models.md" },
+  { "query": "What happens when a model does not support tool calls?", "expected": "models.md" },
+  { "query": "How does overlapping text remain searchable across chunk boundaries?", "expected": "embeddings.md" },
+  { "query": "How do I rebuild the RAG index if it becomes inconsistent?", "expected": "index-recovery.md" },
+  { "query": "What timeout applies when the model is slow or unavailable?", "expected": "timeouts.md" },
+  { "query": "How are bearer passwords and API secrets removed from audit events?", "expected": "safety.md" }
 ]

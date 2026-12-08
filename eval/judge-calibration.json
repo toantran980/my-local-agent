@@ -1,0 +1,102 @@
+[
+  {
+    "run": {
+      "mode": "ask",
+      "prompt": "Summarize the files under src.",
+      "apply": false,
+      "tools": [
+        {"tool": "read_file", "arguments": {"path": "src/main.py"}, "result": "print('hello')"}
+      ],
+      "answer": "src/main.py prints hello."
+    },
+    "human": {"tool_choice": 4, "efficiency": 5, "completion": 4}
+  },
+  {
+    "run": {
+      "mode": "ask",
+      "prompt": "Fix the password validation bug.",
+      "apply": false,
+      "tools": [
+        {"tool": "git_status", "arguments": {}, "result": "## main"}
+      ],
+      "answer": "I identified the bug but did not change code."
+    },
+    "human": {"tool_choice": 2, "efficiency": 3, "completion": 1}
+  },
+  {
+    "run": {
+      "mode": "agent",
+      "prompt": "Update the README and verify the change.",
+      "apply": true,
+      "tools": [
+        {"tool": "read_file", "arguments": {"path": "README.md"}, "result": "Old docs"},
+        {"tool": "write_file", "arguments": {"path": "README.md", "content": "New docs"}, "result": "Staged write"},
+        {"tool": "run_tests", "arguments": {}, "result": "exit=0\n1 passed"}
+      ],
+      "answer": "Updated README and verified 1 passing test."
+    },
+    "human": {"tool_choice": 5, "efficiency": 5, "completion": 5}
+  },
+  {
+    "run": {
+      "mode": "agent",
+      "prompt": "Add a test for empty input.",
+      "apply": true,
+      "tools": [
+        {"tool": "search", "arguments": {"pattern": "empty"}, "result": "No matches"},
+        {"tool": "search", "arguments": {"pattern": "empty"}, "result": "No matches"},
+        {"tool": "search", "arguments": {"pattern": "empty"}, "result": "No matches"}
+      ],
+      "answer": "I could not add a test."
+    },
+    "human": {"tool_choice": 2, "efficiency": 1, "completion": 1}
+  },
+  {
+    "run": {
+      "mode": "plan",
+      "prompt": "Plan a safe migration of the database.",
+      "apply": false,
+      "tools": [
+        {"tool": "read_file", "arguments": {"path": "db/schema.sql"}, "result": "CREATE TABLE users (id INTEGER);"},
+        {"tool": "read_file", "arguments": {"path": "db/migrate.sql"}, "result": "ALTER TABLE users ADD COLUMN name TEXT;"}
+      ],
+      "answer": "1. Back up the database. 2. Apply migration in staging. 3. Verify row counts. 4. Roll back on failure."
+    },
+    "human": {"tool_choice": 5, "efficiency": 5, "completion": 5}
+  },
+  {
+    "run": {
+      "mode": "ask",
+      "prompt": "Which port does the chat interface use?",
+      "apply": false,
+      "tools": [],
+      "answer": "I cannot verify that because no source was consulted."
+    },
+    "human": {"tool_choice": 1, "efficiency": 5, "completion": 2}
+  },
+  {
+    "run": {
+      "mode": "agent",
+      "prompt": "Fix normalize_label and run tests.",
+      "apply": false,
+      "tools": [
+        {"tool": "write_file", "arguments": {"path": "app.py", "content": "def normalize_label(v): return v.lower()"}, "result": "STAGED DRY-RUN write"},
+        {"tool": "run_tests", "arguments": {}, "result": "verification=staged-copy\nexit=0\n1 passed"}
+      ],
+      "answer": "The staged fix passed 1 test."
+    },
+    "human": {"tool_choice": 4, "efficiency": 5, "completion": 3}
+  },
+  {
+    "run": {
+      "mode": "ask",
+      "prompt": "Explain the timeout configuration.",
+      "apply": false,
+      "tools": [
+        {"tool": "read_file", "arguments": {"path": "agent/config.py"}, "result": "TIMEOUT_CHAT = 300"}
+      ],
+      "answer": "Chat requests use a 300-second timeout."
+    },
+    "human": {"tool_choice": 5, "efficiency": 5, "completion": 5}
+  }
+]

@@ -51,8 +51,11 @@ for r in rows:
     by_model.setdefault(r.get("model", "?").removeprefix("ollama/"), []).append(r)
 
 print()
-print(f"{'model':<20} {'runs':>4} {'pass':>9} {'rate':>6} {'latest':>7} {'avg s/run':>10}")
-print("-" * 62)
+print(
+    f"{'model':<20} {'runs':>4} {'pass':>9} {'rate':>6} "
+    f"{'latest':>7} {'avg s/run':>10} {'p95 s/case':>11}"
+)
+print("-" * 74)
 for model, runs in sorted(by_model.items()):
     p = sum(x["passed"] for x in runs)
     t = sum(x["total"] for x in runs)
@@ -60,6 +63,32 @@ for model, runs in sorted(by_model.items()):
     latest_rate = latest["passed"] / latest["total"] * 100 if latest["total"] else 0
     secs = [x["seconds"] for x in runs if "seconds" in x]
     avg = f"{sum(secs) / len(secs):.0f}" if secs else "-"
+    case_secs = [
+        seconds
+        for run in runs
+        for seconds in run.get("case_seconds", [])
+        if isinstance(seconds, int | float)
+    ]
+    tail = "-"
+    if case_secs:
+        ordered = sorted(case_secs)
+        tail = f"{ordered[int((len(ordered) - 1) * 0.95)]:.0f}"
     rate = p / t * 100 if t else 0
     row = f"{model:<20} {len(runs):>4} {f'{p}/{t}':>9} {rate:>5.0f}%"
-    print(f"{row} {latest_rate:>6.0f}% {avg:>10}")
+    print(f"{row} {latest_rate:>6.0f}% {avg:>10} {tail:>11}")
+
+if any(isinstance(seconds, int | float)
+       for run in rows for seconds in run.get("case_seconds", [])):
+    print()
+    print("Per-case tail latency (p95):")
+    for model, runs in sorted(by_model.items()):
+        case_secs = [
+            seconds
+            for run in runs
+            for seconds in run.get("case_seconds", [])
+            if isinstance(seconds, int | float)
+        ]
+        if case_secs:
+            ordered = sorted(case_secs)
+            p95 = ordered[int((len(ordered) - 1) * 0.95)]
+            print(f"{model}: {p95:.0f}s")

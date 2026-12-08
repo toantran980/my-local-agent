@@ -133,6 +133,21 @@ ollama pull nomic-embed-text      # host Ollama (default setup)
 python3 scripts/eval-rag.py
 ```
 
+Check verified-run memory recall against fixed cases:
+
+```bash
+python3 scripts/eval-memory.py
+```
+
+Calibrate the local tool-use LLM-as-judge against the fixed human-reviewed set:
+
+```bash
+python3 scripts/eval-tool-use.py --calibration eval/judge-calibration.json
+```
+
+The report includes mean absolute error, exact agreement, and within-one agreement.
+It is a diagnostic measurement, not a correctness proof.
+
 See [docs/RAG.md](docs/RAG.md) for retrieval settings and indexing details.
 ---
 

@@ -31,6 +31,9 @@ JUDGE_SCHEMA = {
     },
 }
 
+CALIBRATION_PATH = ROOT / "eval" / "judge-calibration.json"
+DIMENSIONS = ("tool_choice", "efficiency", "completion")
+
 
 def load_runs(path: Path) -> list[dict[str, Any]]:
     """Read completed run groups from a JSONL audit file."""
@@ -138,6 +141,58 @@ def latest_audit_file(audit_dir: Path) -> Path:
     return files[-1]
 
 
+def load_calibration(path: Path) -> list[dict[str, Any]]:
+    cases = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("calibration file must contain a non-empty JSON array")
+    for index, case in enumerate(cases, 1):
+        if not isinstance(case, dict) or "run" not in case or "human" not in case:
+            raise ValueError(f"calibration case {index} needs run and human fields")
+        if not isinstance(case["human"], dict):
+            raise ValueError(f"calibration case {index} human scores must be an object")
+        for dimension in DIMENSIONS:
+            value = case["human"].get(dimension)
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_SCORE:
+                raise ValueError(
+                    f"calibration case {index} has invalid human {dimension} score: {value!r}"
+                )
+    return cases
+
+
+def calibrate_judge(
+    cases: list[dict[str, Any]], model: str, url: str
+) -> dict[str, dict[str, float | int]]:
+    report: dict[str, dict[str, float | int]] = {
+        dimension: {"mae": 0.0, "exact": 0, "within_one": 0}
+        for dimension in DIMENSIONS
+    }
+    for index, case in enumerate(cases, 1):
+        judged = judge_run(case["run"], model, url)
+        human = case["human"]
+        print(
+            f"Calibration {index}: "
+            + " ".join(
+                f"{dimension}=judge:{judged[dimension]}/human:{human[dimension]}"
+                for dimension in DIMENSIONS
+            )
+        )
+        for dimension in DIMENSIONS:
+            difference = abs(judged[dimension] - human[dimension])
+            report[dimension]["mae"] = float(report[dimension]["mae"]) + difference
+            report[dimension]["exact"] = int(report[dimension]["exact"]) + (difference == 0)
+            report[dimension]["within_one"] = (
+                int(report[dimension]["within_one"]) + (difference <= 1)
+            )
+    count = len(cases)
+    for dimension in DIMENSIONS:
+        report[dimension]["mae"] = float(report[dimension]["mae"]) / count
+        report[dimension]["exact_rate"] = int(report[dimension]["exact"]) / count
+        report[dimension]["within_one_rate"] = (
+            int(report[dimension]["within_one"]) / count
+        )
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--audit-file", type=Path, help="audit JSONL file (default: latest)")
@@ -147,10 +202,33 @@ def main(argv: list[str] | None = None) -> int:
         "--url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"),
         help="local Ollama URL",
     )
+    parser.add_argument(
+        "--calibration",
+        type=Path,
+        nargs="?",
+        const=CALIBRATION_PATH,
+        help="score fixed human-reviewed cases instead of audit runs",
+    )
     args = parser.parse_args(argv)
-    if args.limit < 1:
-        parser.error("--limit must be at least 1")
     try:
+        if args.calibration is not None:
+            cases = load_calibration(args.calibration)
+            print(
+                f"Calibrating {len(cases)} human-reviewed run(s) with "
+                f"{args.model}"
+            )
+            report = calibrate_judge(cases, args.model, args.url)
+            print("Calibration agreement:")
+            for dimension in DIMENSIONS:
+                result = report[dimension]
+                print(
+                    f"{dimension}: MAE={result['mae']:.2f} "
+                    f"exact={result['exact_rate']:.0%} "
+                    f"within_1={result['within_one_rate']:.0%}"
+                )
+            return 0
+        if args.limit < 1:
+            parser.error("--limit must be at least 1")
         audit_file = args.audit_file or latest_audit_file(AUDIT_DIR)
         runs = load_runs(audit_file)[-args.limit:]
         if not runs:

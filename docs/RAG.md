@@ -32,6 +32,20 @@ python3 scripts/eval-rag.py
 The retrieval evaluation reports hit@1 for vector-only and hybrid search. See
 [QUICKSTART.md](../QUICKSTART.md#5-evaluation) for the full evaluation commands.
 
+To compare chunk and embedding configurations, set comma-separated sweep values:
+
+```bash
+CHUNK_SWEEP=1 \
+CHUNK_CHARS_LIST=800,1200,1600 \
+CHUNK_OVERLAP_LIST=0,200,400 \
+EMBED_MODEL_LIST=nomic-embed-text \
+python3 scripts/eval-rag.py
+```
+
+The sweep is opt-in and reports hybrid hit@1 for each combination. It uses a fresh
+temporary SQLite index per configuration, so changing chunk size or overlap reliably
+triggers re-indexing.
+
 ## Retrieval settings
 
 | Setting | Default | Effect |
