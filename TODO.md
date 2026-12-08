@@ -6,7 +6,8 @@ Next steps, best fit first. Check items off as they land.
 
 - [ ] **NLP**: sentiment / text-classification tool; consider LoRA fine-tuning only if
   prompts and RAG do not meet a clearly measured need.
-  - [ ] Define a small labeled evaluation set before selecting a classifier or fine-tuning data.
+  - [x] Define a balanced, fixed sentiment evaluation set before selecting a classifier
+    or fine-tuning data.
   - [ ] Use Hugging Face Transformers/PEFT for experiments; Kaggle is an optional hosted GPU.
   - [ ] Keep any training data redacted and opt-in.
 - [ ] **generative AI**: local image generation (Stable Diffusion / ComfyUI) tool and a
@@ -52,5 +53,5 @@ Next steps, best fit first. Check items off as they land.
 
 ## What next
 
-- [ ] **NLP**: define a labeled sentiment/text-classification evaluation set before
-  choosing a classifier or LoRA fine-tuning experiment.
+- [ ] **NLP**: compare a prompt-based baseline and an off-the-shelf classifier on the
+  sentiment set; report macro-F1 and per-class results before considering fine-tuning.
