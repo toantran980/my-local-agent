@@ -50,25 +50,27 @@ fi
 mkdir -p eval
 [ -f eval/history.jsonl ] || : > eval/history.jsonl
 
-# pipe fixture contents (if the case has a "dir") into the prompt
+# Include only the case's selected fixtures, avoiding unrelated test files.
 build_prompt() { # $1 = case file
-  local casefile="$1" basedir
-  basedir="$(python3 -c "import json,sys; print(json.load(open('$casefile')).get('dir',''))" 2>/dev/null || true)"
-  if [ -z "$basedir" ] || [ ! -d "$basedir" ]; then
-    python3 -c "import json,sys; print(json.load(open('$casefile'))['prompt'])" > "$TMP"
-    return
-  fi
-  {
-    python3 -c "import json,sys; print(json.load(open('$casefile'))['prompt'])"
-    echo
-    echo "--- files in $basedir ---"
-    for f in "$basedir"/*; do
-      [ -f "$f" ] || continue
-      echo "--- $f ---"
-      cat "$f"
-      echo
-    done
-  } > "$TMP"
+  python3 - "$1" > "$TMP" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+case = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(case["prompt"])
+if "files" in case:
+    files = [Path(path) for path in case["files"]]
+elif case.get("dir") and Path(case["dir"]).is_dir():
+    files = sorted(Path(case["dir"]).glob("*"))
+else:
+    files = []
+
+for path in files:
+    if path.is_file():
+        print(f"\n--- {path} ---")
+        print(path.read_text(encoding="utf-8"))
+PY
 }
 
 ask_model() { # $1 = prompt file; echoes the reply text
@@ -82,6 +84,7 @@ body = json.dumps({
     "model": model,
     "messages": [{"role": "user", "content": prompt}],
     "stream": False,
+    "think": False,
     # /v1 ignores "options": sampling settings must be top-level to take effect
     "temperature": 0,
     "seed": 0,

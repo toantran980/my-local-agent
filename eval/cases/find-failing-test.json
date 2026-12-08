@@ -1,1 +1,5 @@
-{ "dir": "eval/fixtures", "prompt": "This directory has a pytest file containing a failing test. Name the failing test and explain why it fails in one sentence. Do not modify anything.", "expected": "frobnicate" }
+{
+  "files": ["eval/fixtures/test_failing.py"],
+  "prompt": "This Python file contains a failing pytest. Name the failing test and explain why it fails in one sentence. Do not modify anything.",
+  "expected": "frobnicate"
+}

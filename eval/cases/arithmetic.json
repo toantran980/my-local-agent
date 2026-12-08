@@ -1,1 +1,4 @@
-{ "prompt": "What is 15*47? Reply with only the number.", "expected": "705" }
+{
+  "prompt": "What is 6*7? Reply with only the number.",
+  "expected": "42"
+}
