@@ -5,7 +5,7 @@ SHELL := /bin/bash
 ROOT := $(shell pwd)
 MY_LOCAL_AGENT_ROOT ?= $(ROOT)
 
-.PHONY: up down build restart logs test eval eval-nlp eval-tool-use eval-memory eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
+.PHONY: up down build restart logs test eval eval-nlp eval-story comfyui-generate benchmark-hpc eval-tool-use eval-memory eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
 
 # ── Core stack ──────────────────────────────────────────────────
 up:
@@ -54,6 +54,15 @@ eval-rag:
 
 eval-nlp:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-nlp.py $(ARGS)'
+
+eval-story:
+	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/generate-story.py --eval $(ARGS)'
+
+comfyui-generate:
+	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/comfyui-generate.py $(ARGS)'
+
+benchmark-hpc:
+	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/benchmark-ollama.py $(ARGS)'
 
 eval-tool-use:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-tool-use.py'

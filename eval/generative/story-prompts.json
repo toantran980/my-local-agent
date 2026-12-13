@@ -1,0 +1,18 @@
+[
+  {
+    "id": "unexpected-map",
+    "prompt": "Write a gentle adventure story for teens about a student who finds a map inside a library book. End with the student returning the map."
+  },
+  {
+    "id": "robot-gardener",
+    "prompt": "Write a hopeful science-fiction story for teens about a small robot learning to care for a rooftop garden. Keep the conflict nonviolent."
+  },
+  {
+    "id": "team-mystery",
+    "prompt": "Write a light mystery for teens about two classmates solving why the school greenhouse lights turn on at night. Resolve it with a harmless explanation."
+  },
+  {
+    "id": "storm-shelter",
+    "prompt": "Write a cozy story for teens about neighbors sharing stories during a rainstorm. Avoid frightening or graphic details."
+  }
+]

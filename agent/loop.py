@@ -94,6 +94,8 @@ class _AgentRun:
         self.model_seconds = 0.0
         self.tool_seconds = 0.0
         self.model_call_count = 0
+        self.model_failure_count = 0
+        self.tool_failure_count = 0
         self.run_started = time.perf_counter()
 
     def route_model(self) -> None:
@@ -145,7 +147,7 @@ class _AgentRun:
                 elapsed = time.perf_counter() - started
                 self.model_seconds += elapsed
                 self.model_call_count += 1
-                self.model_call_count += 1
+                self.model_failure_count += 1
                 audit(
                     self.audit_file,
                     {
@@ -156,9 +158,23 @@ class _AgentRun:
                         "error": type(exc).__name__,
                     },
                 )
+                audit(
+                    self.audit_file,
+                    {
+                        "event": "run_failed",
+                        "phase": "model_call",
+                        "error": type(exc).__name__,
+                        "failure_counts": {
+                            "model_calls": self.model_failure_count,
+                            "tool_calls": self.tool_failure_count,
+                        },
+                        "latency": self._latency_metrics(),
+                    },
+                )
                 raise
             elapsed = time.perf_counter() - started
             self.model_seconds += elapsed
+            self.model_call_count += 1
             audit(
                 self.audit_file,
                 {
@@ -261,11 +277,10 @@ class _AgentRun:
                 "event": "run_finished",
                 "mode": self.mode,
                 "answer": answer,
-                "latency": {
-                    "total_seconds": round(time.perf_counter() - self.run_started, 3),
-                    "model_seconds": round(self.model_seconds, 3),
-                    "tool_seconds": round(self.tool_seconds, 3),
-                    "model_calls": self.model_call_count,
+                "latency": self._latency_metrics(),
+                "failures": {
+                    "model_calls": self.model_failure_count,
+                    "tool_calls": self.tool_failure_count,
                 },
             },
         )
@@ -283,6 +298,15 @@ class _AgentRun:
             plan_file.parent.mkdir(parents=True, exist_ok=True)
             plan_file.write_text(answer + "\n", encoding="utf-8")
         return RunResult(answer, self.tools.pending_writes, self.audit_file, plan_file, **outcome)
+
+    def _latency_metrics(self) -> dict[str, float | int]:
+        """Return consistent run-level duration and call-count metrics."""
+        return {
+            "total_seconds": round(time.perf_counter() - self.run_started, 3),
+            "model_seconds": round(self.model_seconds, 3),
+            "tool_seconds": round(self.tool_seconds, 3),
+            "model_calls": self.model_call_count,
+        }
 
     def _persist(self, answer: str, tests_passed: bool | None) -> None:
         """Save verified Agent memory and tool-free Ask answers; failures are non-fatal."""
@@ -316,6 +340,9 @@ class _AgentRun:
             result = invalid or self.tools.call(name, arguments)
             elapsed = time.perf_counter() - started
             self.tool_seconds += elapsed
+            success = not result.startswith("ERROR:")
+            if not success:
+                self.tool_failure_count += 1
             audit(
                 self.audit_file,
                 {
@@ -325,7 +352,7 @@ class _AgentRun:
                     "arguments": arguments,
                     "result": result,
                     "seconds": round(elapsed, 3),
-                    "success": not result.startswith("ERROR:"),
+                    "success": success,
                 },
             )
             self.messages.append(

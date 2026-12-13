@@ -27,3 +27,11 @@ Transformers; install `transformers` and `torch` in a separate experiment enviro
 The first run may download model files. Results include accuracy, macro-F1, per-class
 precision/recall/F1, support, and confusion counts. The script does not train models,
 read training data, or upload the fixed evaluation cases.
+
+## Current baseline
+
+On 2026-12-12, `qwen3:8b` prompt mode classified all 24 fixed cases correctly:
+accuracy 1.00, macro-F1 1.00, and F1 1.00 for negative, neutral, and positive. This
+small hand-authored set is not independent evidence of broad performance. The
+off-the-shelf classifier has not yet been run because Transformers, PyTorch, and its
+model weights were not installed or cached in the evaluation environment.
