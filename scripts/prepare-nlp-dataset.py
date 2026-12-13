@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Prepare opt-in, redacted NLP dataset candidates confined to workspace/.
 
 Training data collection is disabled unless ``--opt-in`` is explicitly passed.
