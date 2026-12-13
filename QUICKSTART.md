@@ -36,7 +36,7 @@ wsl bash -lc 'cd "${MY_LOCAL_AGENT_ROOT:-$(pwd)}" && docker compose up -d --buil
 | ---------- | ----- | ---------------------------------------------------------------------------------------------------------------------- |
 | ollama     | 11434 | Inference. Default: the Ollama on your host. Docker container is opt-in: `--profile ollama` (quit host Ollama first) |
 | open-webui | 3000  | Chat UI, opt-in: `docker compose --profile webui up -d open-webui`                                                   |
-| mcpo       | 8000  | MCP → OpenAPI bridge (6 servers)                                                                                      |
+| mcpo       | 8000  | MCP → OpenAPI bridge (8 servers)                                                                                      |
 
 The first build downloads the container images. Pull the default model into the
 active Ollama instance before the smoke test:
@@ -148,7 +148,8 @@ python3 scripts/eval-tool-use.py --calibration eval/judge-calibration.json
 The report includes mean absolute error, exact agreement, and within-one agreement.
 It is a diagnostic measurement, not a correctness proof.
 
-See [docs/RAG.md](docs/RAG.md) for retrieval settings and indexing details.
+See [docs/RAG.md](docs/RAG.md) for retrieval settings and indexing details, and
+[docs/HPC-BENCHMARK.md](docs/HPC-BENCHMARK.md) for `scripts/benchmark-ollama.py`.
 ---
 
 ## 6. Vision image questions (optional)
@@ -175,6 +176,14 @@ path. Audio stays within the configured workspace allowlist; Whisper may
 download its model on first use. See [docs/AUDIO.md](docs/AUDIO.md) for voice
 setup, supported formats, size limits, and configuration.
 
+## 8. Sentiment & text classification (optional)
+
+The `nlp_ops` MCP server exposes `classify_sentiment`, `classify_text`, and
+`classify_file` through `mcpo` using local Ollama (`qwen3:8b` by default) with
+credential redaction and `/workspace` file limits. See [docs/NLP.md](docs/NLP.md)
+for tool usage, optional `transformers` configuration, and the sentiment
+evaluation runner.
+
 ## Troubleshooting
 
 | Symptom                                                      | Fix                                                                                                                                                                                                                                                                                        |
@@ -188,8 +197,10 @@ setup, supported formats, size limits, and configuration.
 
 For model and environment settings, see [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 For read-only access to your other project directories, see [PROJECTS.md](PROJECTS.md).
-For image question answering, see [docs/VISION.md](docs/VISION.md).
-For audio transcription, see [docs/AUDIO.md](docs/AUDIO.md).
+For optional tools and benchmarks, see [docs/VISION.md](docs/VISION.md),
+[docs/AUDIO.md](docs/AUDIO.md), [docs/NLP.md](docs/NLP.md),
+[docs/COMFYUI.md](docs/COMFYUI.md), [docs/STORY-GENERATION.md](docs/STORY-GENERATION.md),
+and [docs/HPC-BENCHMARK.md](docs/HPC-BENCHMARK.md).
 
 Inference and agent data are local by default. The optional `fetch` MCP server
 can make HTTP requests when explicitly used.

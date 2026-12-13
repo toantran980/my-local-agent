@@ -55,6 +55,19 @@
         "PIPER_MAX_OUTPUT_BYTES": "52428800"
       }
     },
+    "nlp_ops": {
+      "command": "python",
+      "args": ["/opt/mcp/nlp_ops.py"],
+      "env": {
+        "OLLAMA_URL": "http://host.docker.internal:11434",
+        "NLP_BACKEND": "ollama",
+        "NLP_MODEL": "qwen3:8b",
+        "NLP_TEXT_DIRS": "/workspace",
+        "NLP_MAX_TEXT_CHARS": "8000",
+        "NLP_MAX_FILE_BYTES": "32000",
+        "NLP_MAX_LABELS": "20"
+      }
+    },
     "projects_ops": {
       "command": "python",
       "args": ["/opt/mcp/projects_ops.py"],

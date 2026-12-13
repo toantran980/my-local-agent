@@ -1,97 +1,165 @@
 # my-local-agent
 
-A local-first AI agent stack that pairs a stdlib-only terminal coding agent with Ollama, MCP tools, and a retrieval system running on a Windows/WSL2 workstation. It combines GPU-aware inference, guarded file changes, auditable tool runs, and repeatable evals in a self-hosted setup.
+> Local-first AI agent stack pairing a dependency-free terminal coding agent with Ollama, 8 MCP tool servers via `mcpo`, SQLite hybrid RAG, and reproducible evals on a Windows/WSL2 workstation.
+
+[Architecture](#architecture) · [Components](#engineering-overview) · [Security & Limits](#security--reliability-design) · [Benchmarks & Evals](#benchmarks--evals) · [Getting Started](#getting-started) · [Docs](#documentation)
+
+---
 
 ## Architecture
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"darkMode": true, "background": "#0f172a", "primaryTextColor": "#f8fafc", "lineColor": "#94a3b8", "textColor": "#f8fafc", "edgeLabelBackground": "#1e293b", "clusterBkg": "#111827", "clusterBorder": "#475569"}}}%%
 flowchart LR
-    subgraph Host[Windows host · localhost boundary]
-        subgraph WSL[WSL2 + Docker Desktop]
-            CLI[agent_cli.py<br/>Ask · Plan · Agent]
-            MCPO[mcpo<br/>MCP to OpenAPI bridge]
-            WEB[Open WebUI<br/>optional]
-            OLLAMA[Ollama<br/>default inference]
-            VLLM[vLLM<br/>optional high-throughput inference]
-            WORK[(workspace<br/>writable sandbox)]
-            REPO[(repo / projects / configs / logs<br/>read-only mounts)]
-            AUDIT[(.agent/audit<br/>redacted JSONL)]
+    subgraph Boundary["Localhost Boundary (127.0.0.1)"]
+        subgraph Clients["Clients"]
+            CLI["agent_cli.py<br/>Ask · Plan · Agent"]
+            WEB["Open WebUI :3000<br/>optional profile"]
+            AUTH["Caddy auth_proxy :8443<br/>optional TLS / basic auth"]
+        end
+
+        subgraph Bridge["MCP Bridge (WSL2 / Docker · :8000)"]
+            MCPO["mcpo<br/>MCP to OpenAPI bridge"]
+            CORE_OPS["Core MCP<br/>local_ops · projects_ops<br/>filesystem · fetch"]
+            AI_OPS["Domain MCP<br/>rag_ops · vision_ops<br/>audio_ops · nlp_ops"]
+        end
+
+        subgraph Inference["Local Inference"]
+            OLLAMA["Ollama :11434<br/>host default or container"]
+            VLLM["vLLM :8001<br/>optional profile"]
+            COMFY["ComfyUI :8188<br/>optional local server"]
+        end
+
+        subgraph Storage["Bounded Storage & Audit"]
+            WORK[("workspace/<br/>writable sandbox")]
+            REPO[("repo / projects / configs / logs<br/>read-only mounts")]
+            AUDIT[(".agent/audit/<br/>redacted JSONL")]
         end
     end
-    CLI -->|HTTP inference| OLLAMA
-    CLI -->|RAG and tool calls| MCPO
-    WEB -->|OpenAPI tools| MCPO
-    MCPO -->|stdio MCP servers| TOOLS[local_ops · projects_ops<br/>rag_ops · vision_ops]
-    TOOLS --> WORK
-    TOOLS --> REPO
-    CLI --> AUDIT
-    CLI -. optional OpenAI-compatible endpoint .-> VLLM
-    WEB -. optional chat .-> OLLAMA
-    classDef boundary fill:#eef6ff,stroke:#3b82f6,color:#111827
-    class Host,WSL boundary
+
+    CLI -->|"chat / plan / route"| OLLAMA
+    CLI -.->|"OpenAI-compatible"| VLLM
+    CLI -->|"semantic_search"| MCPO
+    CLI -->|"--apply writes"| REPO
+    CLI -->|"events"| AUDIT
+
+    AUTH -.-> WEB
+    WEB -.->|"chat"| OLLAMA
+    WEB -.->|"OpenAPI tools"| MCPO
+
+    MCPO -->|"stdio"| CORE_OPS
+    MCPO -->|"stdio"| AI_OPS
+
+    CORE_OPS -->|"RO"| REPO
+    CORE_OPS -->|"RW sandbox"| WORK
+    AI_OPS -->|"RO allowlist + .rag"| WORK
+    AI_OPS -->|"RO sources"| REPO
+    AI_OPS -->|"embed / vision / classify"| OLLAMA
+    COMFY -.->|"scripts/comfyui-generate.py"| WORK
+
+    classDef boundary fill:#0f172a,stroke:#64748b,stroke-width:2px,color:#f8fafc
+    classDef group fill:#1e293b,stroke:#475569,stroke-width:1.5px,color:#e2e8f0
+    classDef nodeCore fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff
+    classDef nodeOpt fill:#334155,stroke:#cbd5e1,stroke-width:1.5px,stroke-dasharray:4 3,color:#f8fafc
+    classDef nodeStore fill:#065f46,stroke:#6ee7b7,stroke-width:2px,color:#ecfdf5
+
+    class Boundary boundary
+    class Clients,Bridge,Inference,Storage group
+    class CLI,MCPO,CORE_OPS,AI_OPS,OLLAMA nodeCore
+    class WEB,AUTH,VLLM,COMFY nodeOpt
+    class WORK,REPO,AUDIT nodeStore
 ```
 
-All published service ports bind to `127.0.0.1`. Ollama runs on the Windows host by default, or in the optional `ollama` Compose profile. The optional `vllm` profile serves an OpenAI-compatible endpoint at `http://localhost:8001/v1`; its Blackwell/WSL2 kernel constraints are documented in the Compose configuration and project notes. Open WebUI and vLLM are opt-in profiles.
+<details>
+<summary><strong>Runtime topology &amp; optional Compose profiles</strong></summary>
 
-## Engineering overview
+- **Default path**: `agent_cli.py` talks to host Ollama on `127.0.0.1:11434` and `mcpo` on `127.0.0.1:8000` (all published ports bind to `127.0.0.1` only).
+- **Opt-in Compose profiles** in [`docker-compose.yml`](docker-compose.yml): `--profile ollama` (containerized Ollama), `--profile webui` (Open WebUI on `:3000`), `--profile auth` (Caddy TLS/basic-auth proxy on `:8443`), and `--profile vllm` (vLLM on `:8001` — see [`docker-compose.yml`](docker-compose.yml) for Blackwell/WSL2 kernel notes).
+- **Optional standalone client**: [`scripts/comfyui-generate.py`](scripts/comfyui-generate.py) submits API-format workflows to a loopback ComfyUI instance (`127.0.0.1:8188`) and writes images under `workspace/generated-images/`.
 
-| Component                                              | Role                                                                                                        |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [`agent_cli.py`](agent_cli.py) and [`agent/`](agent) | Dependency-free Ask, Plan, and Agent modes; tool loop, planning, routing, memory, cache, audit, and history |
-| [`mcp/local_ops.py`](mcp/local_ops.py)                | Git, GPU, system, and report tools                                                                          |
-| [`mcp/projects_ops.py`](mcp/projects_ops.py)          | Optional read-only project, config, and log access                                                          |
-| [`mcp/rag_ops.py`](mcp/rag_ops.py)                    | Local embeddings, SQLite indexing, semantic and hybrid retrieval                                            |
-| [`mcp/vision_ops.py`](mcp/vision_ops.py)              | Allowlisted local image questions through Ollama vision models                                              |
-| [`mcp/audio_ops.py`](mcp/audio_ops.py)                | Workspace-confined local audio transcription and Piper text-to-speech                                       |
-| [`mcpo/config.json`](mcpo/config.json)                | MCP server configuration exposed to HTTP clients through mcpo                                               |
-| [`scripts/`](scripts) and [`eval/`](eval)            | Smoke checks, tool-use, RAG and vision evals, nightly triage                                                |
+</details>
+
+---
+
+## Engineering Overview
+
+| Layer | Component | Responsibility |
+| --- | --- | --- |
+| **Agent CLI** | [`agent_cli.py`](agent_cli.py) & [`agent/`](agent) | Stdlib-only Ask, Plan, and Agent modes; tool loop, planning, model routing, verified memory, semantic cache, history summarization, redacted JSONL audit |
+| **Bridge** | [`mcpo/config.json`](mcpo/config.json) | Exposes 8 stdio MCP servers (`filesystem`, `fetch`, `local_ops`, `projects_ops`, `rag_ops`, `vision_ops`, `audio_ops`, `nlp_ops`) as OpenAPI endpoints |
+| **Ops & Files** | [`mcp/local_ops.py`](mcp/local_ops.py) · [`mcp/projects_ops.py`](mcp/projects_ops.py) | Git/GPU/report/eval state introspection; opt-in read-only access to `/projects`, `/configs`, `/logs` |
+| **Retrieval** | [`mcp/rag_ops.py`](mcp/rag_ops.py) | Local Ollama embeddings (`nomic-embed-text`) + SQLite vector/hybrid search index under `workspace/.rag/` |
+| **Multimodal & NLP** | [`mcp/vision_ops.py`](mcp/vision_ops.py) · [`mcp/audio_ops.py`](mcp/audio_ops.py) · [`mcp/nlp_ops.py`](mcp/nlp_ops.py) | Allowlisted image Q&A (`qwen2.5vl:7b`), local Whisper transcription & Piper WAV synthesis, redacted sentiment/text classification |
+| **Automation & Evals** | [`scripts/`](scripts) & [`eval/`](eval) | Smoke tests, nightly triage, audit viewer, HPC throughput/VRAM benchmark, and tool-use/RAG/vision/NLP/memory/story eval suites |
+
+---
 
 ## Security & Reliability Design
 
-- Agent writes are confined to the selected `--repo` and require `--apply`. Proposed changes are staged for a human to review and confirm before they are written; Ask and Plan remain read-only.
-- The MCP workspace is the only writable mount. Repository, project, config, log, and report views are mounted read-only where applicable; RAG reads source files and writes its SQLite index under `workspace/.rag/`.
-- Text reads are capped at 32 KB and writes at 1 MB. Vision reads are allowlisted (default `/workspace`) and capped at 10 MiB; symlinks are resolved before access checks.
-- Sensitive paths, including credential files, are blocked from tool access. Credentials are redacted before JSONL audit events are written under `.agent/audit/`.
-- Services bind to localhost because Ollama's API has no authentication. Vision image contents go to the configured Ollama endpoint; use a trusted local endpoint for private images.
-- The agent loop is capped at 10 tool steps. The default local inference target is sized for a 16 GB GPU: `qwen3:8b` is about 7 GB and `qwen3:14b` about 11 GB at 16k context, leaving headroom for runtime use.
+| Boundary | Enforcement |
+| --- | --- |
+| **Repo writes** | Ask and Plan are read-only; Agent mode writes only under `--repo` with `--apply` and interactive diff confirmation, verified in an isolated temp copy first |
+| **Filesystem & mounts** | `workspace/` is the only writable MCP mount; `/repo`, `/projects`, `/configs`, `/logs`, and `/data/reports` mount `:ro` |
+| **Path & size caps** | Symlinks are resolved before allowlist checks; sensitive files (`.env`, `.pem`, `.key`, `.p12`, `.pfx`, `id_rsa`, `id_ed25519`) are blocked. Caps: 32 KB text read, 1 MB write, 10 MiB vision image, 25 MiB audio read / 50 MiB `.wav` output, 8,000-char NLP input |
+| **Redaction & network** | Common credential formats are redacted before `.agent/audit/` JSONL logging and `nlp_ops` inference; services bind `127.0.0.1` only (`comfyui-generate.py` enforces loopback HTTP) |
+| **Execution & VRAM** | Agent runs cap at `10` tool steps (`MAX_TOOL_STEPS`); sized for a 16 GB GPU (`qwen3:8b` ~7 GB, `qwen3:14b` ~11 GB at 16k context) |
+
+---
 
 ## Benchmarks & Evals
 
-The repository has seven agent tool-use prompt cases in `eval/cases/`, RAG retrieval fixtures in `eval/rag/`, and three vision fixtures in `eval/vision/`. Results depend on the installed model and local GPU. Generate a current README-ready table by running:
+Run the combined agent + RAG summary table against your local Ollama instance:
 
 ```bash
 python3 scripts/run-eval-summary.py ollama/qwen3:8b
 ```
 
-The command runs the agent suite and RAG hybrid retrieval eval, then prints pass rates and average wall time per case. Latency includes suite startup and setup, so it is a comparison signal for repeat runs on the same machine, not token-generation latency. Existing historical tool-eval runs are shown with `python3 scripts/eval-summary.py`; they predate the current seven-case suite and should not be presented as current results.
+| Suite | Command | What it measures |
+| --- | --- | --- |
+| **Agent + RAG summary** | `python3 scripts/run-eval-summary.py ollama/qwen3:8b` | 7-case tool-use suite (`eval/cases/`) + RAG hybrid hit@1 (`eval/rag/`) and wall time |
+| **Eval history trend** | `python3 scripts/eval-summary.py` | Historical pass rates and p95 case latency from `eval/history.jsonl` |
+| **Vision** | `python3 scripts/eval-vision.py` | OCR, chart, and object counting on synthetic fixtures (`eval/vision/`) |
+| **NLP sentiment** | `python3 scripts/eval-nlp.py --mode prompt` | 24-case sentiment macro-F1 & per-class metrics (`eval/nlp/sentiment-cases.json`) |
+| **Run memory** | `python3 scripts/eval-memory.py` | Verified-run memory recall & distractor exclusion (`eval/memory/`) |
+| **Story generation** | `python3 scripts/generate-story.py --eval` | Non-empty & bounded-length checks on `eval/generative/story-prompts.json` |
+| **HPC benchmark** | `python3 scripts/benchmark-ollama.py` | Tokens/sec and sampled NVIDIA VRAM across `qwen3` 4b / 8b / 14b |
+| **Unit tests & lint** | `python3 -m pytest -q tests && ruff check .` | Offline unit suite and Python lint rules |
 
-| Evaluation             |                              Result | Pass rate | Average wall time / case |
-| ---------------------- | ----------------------------------: | --------: | -----------------------: |
-| Agent tool-use prompts | Run `scripts/run-eval-summary.py` |        — |                       — |
-| RAG hybrid hit@1       | Run `scripts/run-eval-summary.py` |        — |                       — |
+---
 
-Additional checks: `python3 scripts/eval-vision.py` measures local image-question fixture facts, and `python3 -m pytest -q tests` runs the unit suite. The retrieval eval compares vector-only and hybrid hit@1; optional query rewriting and reranking can also be enabled. See [docs/RAG.md](docs/RAG.md) and [docs/VISION.md](docs/VISION.md).
+## Getting Started
 
-## Key Trade-offs
+1. **Install dev dependencies & start the stack** (see [QUICKSTART.md](QUICKSTART.md) for WSL2 details):
 
-- `agent_cli.py` and `agent/` use only the Python standard library (`urllib` for HTTP). This keeps the core easy to install and inspect in a constrained local environment, at the cost of implementing small HTTP and orchestration helpers directly.
-- Ollama is the dependable default for local model serving; vLLM is an optional higher-throughput path with additional GPU/runtime setup.
-- Retrieval uses a local SQLite index and local embeddings to avoid a hosted vector database; indexing and model calls add local setup and latency.
-- Tool and RAG behavior is deliberately bounded and auditable, which favors reviewability and safe local iteration over unrestricted automation.
+   ```bash
+   python3 -m pip install -r requirements.txt
+   wsl bash -lc 'docker compose up -d --build'
+   ollama pull qwen3:8b
+   ```
 
-## Getting started
+2. **Verify health, GPU residency, and CLI**:
 
-[QUICKSTART.md](QUICKSTART.md) covers prerequisites, setup, smoke tests, evals, nightly triage, and troubleshooting. The short path is:
+   ```bash
+   wsl bash -lc 'bash scripts/smoke-test.sh'
+   python3 agent_cli.py ask "What does this repository do?"
+   python3 agent_cli.py agent --plan-first "Fix the failing test"   # dry-run
+   ```
 
-```bash
-python3 -m pip install -r requirements.txt
-wsl bash -lc 'docker compose up -d --build'
-ollama pull qwen3:8b
-wsl bash -lc 'bash scripts/smoke-test.sh'
-python3 agent_cli.py ask "What does this repository do?"
-```
+Inside WSL2, `Makefile` targets (`make up`, `make smoke`, `make eval`, `make gpu`, `make agent-ask`, etc.) wrap the same commands.
 
-`make up` and the other Make targets are available inside WSL2. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for environment settings and GPU guidance, [PROJECTS.md](PROJECTS.md) for optional read-only external project access, and [workspace/README.md](workspace/README.md) for the agent sandbox.
+---
+
+## Documentation
+
+| Guide | Topic |
+| --- | --- |
+| [QUICKSTART.md](QUICKSTART.md) | Prerequisites, stack startup, smoke test, CLI modes, nightly cron, troubleshooting |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Environment variables, `mcpo` settings, and 16 GB GPU VRAM table |
+| [PROJECTS.md](PROJECTS.md) | Opt-in read-only `/projects`, `/configs`, `/logs` mounts and access matrix |
+| [docs/RAG.md](docs/RAG.md) | Indexing, hybrid search (`HYBRID_WEIGHT`), query rewriting, sweeps |
+| [docs/VISION.md](docs/VISION.md) · [docs/AUDIO.md](docs/AUDIO.md) · [docs/NLP.md](docs/NLP.md) | Multimodal and NLP MCP tools, allowlists, and evaluations |
+| [docs/COMFYUI.md](docs/COMFYUI.md) · [docs/STORY-GENERATION.md](docs/STORY-GENERATION.md) · [docs/HPC-BENCHMARK.md](docs/HPC-BENCHMARK.md) | Local ComfyUI workflow runner, bounded story mode, and Ollama throughput/VRAM benchmark |
+| [docs/FRAMEWORK-ANALYSIS.md](docs/FRAMEWORK-ANALYSIS.md) · [workspace/README.md](workspace/README.md) | Stdlib core vs. LangChain/LangGraph/HF trade-offs; writable sandbox layout |
 
 ## License
 

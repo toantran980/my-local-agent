@@ -14,7 +14,7 @@ from agent.config import HTTP_NOT_FOUND, TIMEOUT_CHAT
 def _open_chat(request: urllib.request.Request, model: str):
     """urlopen with Ollama HTTP errors turned into messages a user can act on."""
     try:
-        return urllib.request.urlopen(request, timeout=TIMEOUT_CHAT)  # noqa: S310
+        return urllib.request.urlopen(request, timeout=TIMEOUT_CHAT)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:300]
         if exc.code == HTTP_NOT_FOUND:
@@ -40,7 +40,7 @@ def _request(url: str, path: str, payload: dict[str, Any]) -> urllib.request.Req
 
 def native_json(url: str, path: str, payload: dict[str, Any], timeout: int) -> dict[str, Any]:
     """POST to a native Ollama endpoint such as /api/chat or /api/embed."""
-    with urllib.request.urlopen(_request(url, path, payload), timeout=timeout) as response:  # noqa: S310
+    with urllib.request.urlopen(_request(url, path, payload), timeout=timeout) as response:
         return json.load(response)
 
 

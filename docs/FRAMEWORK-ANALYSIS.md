@@ -123,7 +123,7 @@ services:
 
 ### What It Would Replace
 
-**Current**: Custom tool calling loop in `agent_cli.py`
+**Current**: Custom tool calling loop in `agent/loop.py` (behind `agent_cli.py`)
 
 ```python
 # Current custom approach
@@ -562,7 +562,7 @@ workflow = StateGraph(AgentState)
 
 **Stay with Custom for Now** because:
 
-1. **Your Current Setup is Excellent**: 400 lines, perfect for your use case
+1. **Your Current Setup is Lean**: Dependency-free stdlib modules under `agent/`, sized for your use case
 2. **Security First**: Your custom security boundaries are production-ready
 3. **Learning Value**: Building from scratch is more impressive
 4. **VRAM Efficiency**: Ollama is optimized for your hardware

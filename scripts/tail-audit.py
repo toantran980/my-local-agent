@@ -10,8 +10,8 @@ import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(r"C:\Users\toant\Desktop\my-local-agent")
-candidates = sorted(ROOT.glob(".agent/audit/2026-09-16*.jsonl"), reverse=True)
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+candidates = sorted(ROOT.glob(".agent/audit/*.jsonl"), reverse=True)
 default = candidates[0] if candidates else None
 path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else default
 if path is None or not path.exists():
@@ -24,7 +24,7 @@ for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         continue
     try:
         r = json.loads(line)
-    except BaseException:  # noqa: BLE001
+    except BaseException:
         print("  !! unparseable line")
         continue
     tool = r.get("tool") or r.get("name") or "?"

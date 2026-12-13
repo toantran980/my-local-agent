@@ -195,7 +195,7 @@ class LocalTools:
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return str(json.load(response))
 
     def _semantic_search(self, query: str, k: int) -> str:

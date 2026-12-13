@@ -109,7 +109,7 @@ def test_load_calibration_validates_human_scores(tmp_path):
     assert len(cases) == 1
 
 
-def test_calibrate_judge_reports_mae_and_agreement(monkeypatch, tmp_path, capsys):
+def test_calibrate_judge_reports_mae_and_agreement(monkeypatch, capsys):
     cases = [
         {
             "run": {"mode": "ask", "prompt": "q", "tools": [], "answer": "a", "apply": False},

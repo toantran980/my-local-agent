@@ -20,14 +20,16 @@ a nightly triage job.
 | `mcp/projects_ops.py` | MCP server: read-only project file access |
 | `mcp/rag_ops.py` | MCP server: local RAG (Ollama embeddings + SQLite index) |
 | `mcp/vision_ops.py` | MCP server: allowlisted read-only image question answering |
-| `mcpo/` | MCP→OpenAPI bridge image + `config.json` (6 servers) |
+| `mcp/audio_ops.py` | MCP server: workspace-confined audio transcription and Piper TTS |
+| `mcp/nlp_ops.py` | MCP server: local sentiment, text, and workspace file classification |
+| `mcpo/` | MCP→OpenAPI bridge image + `config.json` (8 servers) |
 | `scripts/` | smoke test, eval harness, nightly triage, cron, audit viewer |
-| `eval/` | `cases/*.json`, `fixtures/`, `rag/` (retrieval eval), `history.jsonl` |
+| `eval/` | Tool-use (`cases/`), `fixtures/`, `rag/`, `vision/`, `memory/`, `nlp/`, `generative/`, `history.jsonl` |
 | `tests/` | pytest suite for the agent CLI and MCP servers |
 | `reports/` | Nightly triage output, `YYYY-MM-DD.md` (gitignored); mounted read-only into `mcpo` at `/data/reports` |
 | `.agent/audit/` | Per-run JSONL audit trail (gitignored) |
 | `workspace/` | Agent file sandbox, the only writable MCP mount |
-| `docs/` | Configuration, RAG, vision, and framework guides |
+| `docs/` | Configuration, RAG, vision, audio, NLP, generative AI, HPC benchmark, and framework guides |
 
 ## Commands
 
@@ -38,12 +40,15 @@ make gpu                        # model VRAM residency
 make eval                       # 7-case eval suite + summary
 make eval-history               # pass-rate trend
 make eval-rag                   # retrieval hit@1 for rag_ops
+make eval-vision / eval-nlp / eval-memory / eval-story / eval-tool-use
+make benchmark-hpc              # tokens/sec and VRAM across qwen3 4b/8b/14b
+make comfyui-generate           # opt-in local ComfyUI workflow runner
 make cron-install / cron-run    # nightly triage
 make agent-ask 'question'       # read-only
 make agent-apply 'task'         # writes under --repo
 
 bash scripts/smoke-test.sh      # same checks without make
-python3 -m pytest -q           # unit tests
+python3 -m pytest -q tests      # unit tests
 ruff check . && shellcheck scripts/*.sh    # what CI runs
 ```
 
@@ -86,6 +91,13 @@ Do not violate these — they are enforced in code:
   and skips sensitive files.
 - `vision_ops` reads only allowlisted image files and sends their contents to
   the configured Ollama endpoint; use a trusted local endpoint for private images.
+- `audio_ops` reads audio only inside `AUDIO_DIRS` (default `/workspace`, 25 MiB cap)
+  and writes new `.wav` files only inside `AUDIO_DIRS` (50 MiB cap, no overwrites).
+- `nlp_ops` redacts common credential patterns before inference, caps text length
+  at `NLP_MAX_TEXT_CHARS` (default 8000), and reads files only under `NLP_TEXT_DIRS`
+  (default `/workspace`, 32KB cap, sensitive files blocked).
+- `scripts/comfyui-generate.py` accepts only HTTP loopback endpoints and writes
+  generated images only under `workspace/generated-images/` (20 MiB / 16-image caps).
 - Agent memory (`workspace/memory/`) is redacted and stores only test-verified Agent
   runs; keep it inside `workspace/`, the only writable sandbox. The semantic answer
   cache is also local and redacted, under `workspace/.agent/`.

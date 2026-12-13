@@ -52,7 +52,7 @@ def routed_model(
 
 def installed_models(url: str) -> set[str]:
     request = urllib.request.Request(url.rstrip("/") + "/api/tags")
-    with urllib.request.urlopen(request, timeout=TIMEOUT_TAGS) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=TIMEOUT_TAGS) as response:
         data = json.load(response)
     return {str(model.get("name", "")) for model in data.get("models", [])}
 

@@ -35,6 +35,19 @@ The vision MCP server's `VISION_MODEL`, `VISION_IMAGE_DIRS`, and
 for that server. See [VISION.md](VISION.md) for the allowlist and data-handling
 details.
 
+The audio MCP server's `AUDIO_DIRS`, `AUDIO_MAX_BYTES`, `WHISPER_MODEL`,
+`WHISPER_DEVICE`, `WHISPER_COMPUTE_TYPE`, `PIPER_MODEL`, and
+`PIPER_MAX_OUTPUT_BYTES` settings are also configured in
+[`mcpo/config.json`](../mcpo/config.json); see [AUDIO.md](AUDIO.md).
+
+The NLP MCP server's `NLP_BACKEND`, `NLP_MODEL`, `NLP_TEXT_DIRS`,
+`NLP_MAX_TEXT_CHARS`, `NLP_MAX_FILE_BYTES`, and `NLP_MAX_LABELS` settings are
+also configured in [`mcpo/config.json`](../mcpo/config.json). See [NLP.md](NLP.md)
+for details and evaluation results.
+
+Optional script variables include `COMFYUI_URL` (default `http://127.0.0.1:8188`;
+see [COMFYUI.md](COMFYUI.md)) and `VISION_MODEL` (used by `eval-vision.py`).
+
 ## GPU memory guidance
 
 The default deployment targets a 16 GB GPU:

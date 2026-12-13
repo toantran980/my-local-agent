@@ -516,8 +516,10 @@ class AgentFeatureTests(unittest.TestCase):
 
     def test_unknown_model_gives_actionable_error(self):
         error = urllib.error.HTTPError("http://x", 404, "Not Found", {}, io.BytesIO(b"{}"))
-        with mock.patch("urllib.request.urlopen", side_effect=error):
-            with self.assertRaises(RuntimeError) as caught:
+        with (
+            mock.patch("urllib.request.urlopen", side_effect=error),
+            self.assertRaises(RuntimeError) as caught,
+        ):
                 post("http://x", {"model": "qwen3.8", "messages": []})
         self.assertIn("qwen3.8", str(caught.exception))
         self.assertIn("ollama list", str(caught.exception))

@@ -43,7 +43,7 @@ def _run(cmd, cwd=None):
         return "required binary not available in this container"
     except subprocess.TimeoutExpired:
         return "error: command timed out"
-    except BaseException as e:  # noqa: BLE001
+    except BaseException as e:
         return f"error: {e}"
 
 
@@ -110,7 +110,7 @@ def gpu_status() -> str:
     try:
         with urllib.request.urlopen(url, timeout=5) as r:
             data = json.load(r)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         return f"cannot reach Ollama at {url}: {e}"
     if not data.get("models"):
         return "no model currently loaded"
@@ -181,7 +181,7 @@ def system_status() -> str:
     try:
         result = _run(["docker", "compose", "ps"])
         status.append(f"Docker services:\n{result}")
-    except BaseException as e:  # noqa: BLE001
+    except BaseException as e:
         status.append(f"Docker status check failed: {e}")
     
     # GPU status

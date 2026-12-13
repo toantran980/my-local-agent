@@ -245,7 +245,7 @@ def run_tool(name, args, day=None):  # noqa: PLR0911
         return f"unknown tool: {name}"
     except subprocess.TimeoutExpired:
         return f"TOOL-ERROR {name}: command timed out"
-    except BaseException as e:  # noqa: BLE001
+    except BaseException as e:
         return f"TOOL-ERROR {name}: {e}"
 
 
@@ -377,7 +377,7 @@ def record_telemetry(
     return alerts
 
 
-def main():  # noqa: PLR0912
+def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-iters", type=int, default=8)
     ap.add_argument("--day", default=None)

@@ -4,10 +4,8 @@ Next steps, best fit first. Check items off as they land.
 
 ## Topic coverage
 
-- [ ] **NLP**: sentiment / text-classification tool; consider LoRA fine-tuning only if
-  prompts and RAG do not meet a clearly measured need.
-  - [ ] Try PEFT only if evaluation shows a measured need; Kaggle is an optional hosted GPU.
-  - [ ] Keep any training data redacted and opt-in.
+- [ ] **NLP (conditional)**: try LoRA / PEFT only if evaluation shows a measured need that
+  prompts and RAG do not meet; Kaggle is an optional hosted GPU.
 
 ## Agent frameworks and observability
 
