@@ -1,12 +1,19 @@
-"""Compare a local Ollama sentiment prompt with an optional HF classifier.
+"""Compare sentiment baselines on the fixed local evaluation set.
+
+Modes:
+  prompt      - constrained JSON classification via local Ollama (default model qwen3:8b)
+  classifier  - pretrained Hugging Face sentiment pipeline (needs transformers+torch)
+  heuristic   - dependency-free lexical baseline for quick offline comparisons
+  both        - prompt + classifier (legacy default)
+  all         - prompt + heuristic + classifier (classifier errors are reported)
 
 The fixed cases are evaluation-only. This script does not train or upload data.
-Transformers and its model dependencies are loaded only for classifier mode.
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -19,6 +26,16 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES_PATH = ROOT / "eval" / "nlp" / "sentiment-cases.json"
 LABELS = ("negative", "neutral", "positive")
 DEFAULT_CLASSIFIER = "cardiffnlp/twitter-roberta-base-sentiment-latest"
+
+POSITIVE_WORDS = {
+    "comfortable", "clearly", "early", "fixed", "improved", "intact", "matches", "painless",
+    "quickly", "recommend", "relevant", "reliably", "resolved", "simple",
+}
+NEGATIVE_WORDS = {
+    "barely", "cannot", "confusing", "crashes", "damaged", "drains", "frustrating", "ignored",
+    "late", "less", "never", "removed", "unrelated", "unreliable", "unresolved", "wrong",
+}
+NEGATION_WORDS = {"no", "not", "never", "cannot", "cant", "without"}
 
 
 def load_cases(path: Path = CASES_PATH) -> list[dict[str, str]]:
@@ -117,9 +134,49 @@ def classifier_predict(cases: list[dict[str, str]], model: str) -> list[str]:
     return predictions
 
 
+def heuristic_predict(cases: list[dict[str, str]]) -> list[str]:
+    """Classify with a tiny dependency-free lexicon (offline baseline, not a trained model)."""
+    predictions = []
+    for case in cases:
+        words = re.findall(r"[a-z']+", case["text"].lower())
+        positive = negative = 0
+        for index, word in enumerate(words):
+            token = word.strip("'")
+            if token in NEGATION_WORDS:
+                # Flip the next sentiment word in a short window ("not reliable").
+                window = [w.strip("'") for w in words[index + 1 : index + 3]]
+                flipped = False
+                if any(w in POSITIVE_WORDS for w in window):
+                    negative += 1
+                    flipped = True
+                if any(w in NEGATIVE_WORDS for w in window):
+                    positive += 1
+                    flipped = True
+                # "never completes" / "cannot recommend": count the negator as negative when
+                # it doesn't flip an explicit sentiment word.
+                if not flipped and token in {"never", "cannot", "cant"}:
+                    negative += 1
+                continue
+            if token in POSITIVE_WORDS:
+                positive += 1
+            elif token in NEGATIVE_WORDS:
+                negative += 1
+        if positive > negative:
+            predictions.append("positive")
+        elif negative > positive:
+            predictions.append("negative")
+        else:
+            predictions.append("neutral")
+    return predictions
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("prompt", "classifier", "both"), default="both")
+    parser.add_argument(
+        "--mode",
+        choices=("prompt", "classifier", "heuristic", "both", "all"),
+        default="both",
+    )
     parser.add_argument("--model", default=os.environ.get("AGENT_MODEL", "qwen3:8b"))
     parser.add_argument(
         "--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434")
@@ -131,12 +188,26 @@ def main() -> int:
     args = parser.parse_args()
     cases = load_cases()
     results: dict[str, Any] = {"cases": str(CASES_PATH.relative_to(ROOT)), "count": len(cases)}
-    if args.mode in ("prompt", "both"):
-        results["prompt"] = {"model": args.model,
-                             **score(cases, ollama_predict(cases, args.model, args.ollama_url))}
-    if args.mode in ("classifier", "both"):
-        results["classifier"] = {"model": args.classifier_model,
-                                 **score(cases, classifier_predict(cases, args.classifier_model))}
+
+    if args.mode in ("prompt", "both", "all"):
+        results["prompt"] = {
+            "model": args.model,
+            **score(cases, ollama_predict(cases, args.model, args.ollama_url)),
+        }
+    if args.mode in ("heuristic", "all"):
+        results["heuristic"] = {"model": "lexicon-v1", **score(cases, heuristic_predict(cases))}
+    if args.mode in ("classifier", "both", "all"):
+        try:
+            results["classifier"] = {
+                "model": args.classifier_model,
+                **score(cases, classifier_predict(cases, args.classifier_model)),
+            }
+        except RuntimeError as exc:
+            if args.mode == "all":
+                results["classifier"] = {"model": args.classifier_model, "error": str(exc)}
+            else:
+                raise
+
     rendered = json.dumps(results, indent=2, ensure_ascii=False)
     print(rendered)
     if args.output:

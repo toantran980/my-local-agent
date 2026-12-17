@@ -1,0 +1,311 @@
+{
+  "single_label": [
+    {
+      "id": "single-billing-01",
+      "text": "My card was charged twice for the same monthly subscription.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "billing"
+    },
+    {
+      "id": "single-billing-02",
+      "text": "I need a copy of last month's invoice for our records.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "billing"
+    },
+    {
+      "id": "single-billing-03",
+      "text": "Please refund the duplicate payment posted yesterday.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "billing"
+    },
+    {
+      "id": "single-billing-04",
+      "text": "Our plan renewed at the wrong price and the receipt looks incorrect.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "billing"
+    },
+    {
+      "id": "single-technical-01",
+      "text": "The desktop app crashes with an error whenever I open settings.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "technical_support"
+    },
+    {
+      "id": "single-technical-02",
+      "text": "Uploads fail with a timeout after the latest update.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "technical_support"
+    },
+    {
+      "id": "single-technical-03",
+      "text": "The printer driver installs but the device never connects.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "technical_support"
+    },
+    {
+      "id": "single-technical-04",
+      "text": "Search returns a blank page even though the service is running.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "technical_support"
+    },
+    {
+      "id": "single-account-01",
+      "text": "I forgot my password and the reset email never arrives.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "account_access"
+    },
+    {
+      "id": "single-account-02",
+      "text": "My account is locked after too many sign-in attempts.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "account_access"
+    },
+    {
+      "id": "single-account-03",
+      "text": "Please help me change the email address on my login.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "account_access"
+    },
+    {
+      "id": "single-account-04",
+      "text": "Two-factor authentication codes are not being accepted when I sign in.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "account_access"
+    },
+    {
+      "id": "single-account-05",
+      "text": "The sign-in button spins forever and I never receive the MFA code.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "account_access"
+    },
+    {
+      "id": "single-technical-05",
+      "text": "My password reset worked, but the dashboard API returns a 500 error.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "technical_support"
+    },
+    {
+      "id": "single-billing-05",
+      "text": "The app says payment failed, but my bank shows the charge went through.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": "billing"
+    }
+  ],
+  "multi_label": [
+    {
+      "id": "multi-01",
+      "text": "I was charged twice and now I cannot sign in to download the invoice.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "account_access"
+      ]
+    },
+    {
+      "id": "multi-02",
+      "text": "The app crashes on checkout and my card was billed anyway.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "technical_support"
+      ]
+    },
+    {
+      "id": "multi-03",
+      "text": "After resetting my password, the login page throws an error and I still cannot access my account.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "technical_support",
+        "account_access"
+      ]
+    },
+    {
+      "id": "multi-04",
+      "text": "I need to update my billing email address but the account settings page will not load.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "account_access",
+        "technical_support"
+      ]
+    },
+    {
+      "id": "multi-05",
+      "text": "Please cancel my subscription and send a final receipt.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing"
+      ]
+    },
+    {
+      "id": "multi-06",
+      "text": "My password works, but the dashboard freezes every time I open it.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "technical_support"
+      ]
+    },
+    {
+      "id": "multi-07",
+      "text": "I was locked out of my account after a failed payment retry.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "account_access"
+      ]
+    },
+    {
+      "id": "multi-08",
+      "text": "The mobile app shows an error during login and then asks me to verify my account again.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "technical_support",
+        "account_access"
+      ]
+    },
+    {
+      "id": "multi-09",
+      "text": "My card was refunded but I still cannot log in because the reset link is expired.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "account_access"
+      ]
+    },
+    {
+      "id": "multi-10",
+      "text": "The invoice download button crashes and shows the wrong total.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "technical_support"
+      ]
+    },
+    {
+      "id": "multi-11",
+      "text": "I changed my account email, got charged twice, and now the settings page errors out.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "billing",
+        "account_access",
+        "technical_support"
+      ]
+    },
+    {
+      "id": "multi-12",
+      "text": "The app will not open on my laptop, but I can still sign in on my phone.",
+      "labels": [
+        "billing",
+        "technical_support",
+        "account_access"
+      ],
+      "expected": [
+        "technical_support"
+      ]
+    }
+  ]
+}

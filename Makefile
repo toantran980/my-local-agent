@@ -5,7 +5,7 @@ SHELL := /bin/bash
 ROOT := $(shell pwd)
 MY_LOCAL_AGENT_ROOT ?= $(ROOT)
 
-.PHONY: up down build restart logs test eval eval-nlp eval-story comfyui-generate benchmark-hpc eval-tool-use eval-memory eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
+.PHONY: up down build restart logs test eval eval-nlp eval-classify-text eval-story comfyui-generate benchmark-hpc eval-tool-use eval-memory eval-vision cron cron-install logs-ollama logs-mcpo logs-webui clean
 
 # ── Core stack ──────────────────────────────────────────────────
 up:
@@ -54,6 +54,9 @@ eval-rag:
 
 eval-nlp:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-nlp.py $(ARGS)'
+
+eval-classify-text:
+	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/eval-classify-text.py $(ARGS)'
 
 eval-story:
 	wsl bash -lc 'cd "$${MY_LOCAL_AGENT_ROOT:-$(ROOT)}" && python3 scripts/generate-story.py --eval $(ARGS)'
@@ -139,6 +142,7 @@ help:
 	@echo "  make eval-rag         - Retrieval hit-rate eval (needs nomic-embed-text)"
 	@echo "  make eval-vision      - OCR, chart, and object vision eval"
 	@echo "  make eval-nlp         - Sentiment prompt/classifier comparison"
+	@echo "  make eval-classify-text - Topic/zero-shot classify_text eval"
 	@echo "  make eval-memory      - Verified run memory recall eval"
 	@echo "  make eval-story       - Bounded story generation regression check"
 	@echo "  make eval-tool-use    - Tool-use LLM-as-judge eval"

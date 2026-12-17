@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).parent.parent
 CASES_PATH = ROOT / "eval" / "nlp" / "sentiment-cases.json"
 EXPECTED_LABELS = {"positive", "negative", "neutral"}
-EXPECTED_CASES_PER_LABEL = 8
+EXPECTED_CASES_PER_LABEL = 12
 
 spec = importlib.util.spec_from_file_location("eval_nlp", ROOT / "scripts" / "eval-nlp.py")
 eval_nlp = importlib.util.module_from_spec(spec)
@@ -85,3 +85,14 @@ def test_classifier_predict_handles_mapped_and_missing_dependencies(monkeypatch)
     monkeypatch.setitem(sys.modules, "transformers", None)
     with pytest.raises(RuntimeError, match="requires transformers and torch"):
         eval_nlp.classifier_predict(cases, "fake/model")
+
+
+def test_heuristic_predict_covers_basic_sentiment_and_negation():
+    cases = [
+        {"id": "p", "text": "The update fixed the crash and now it is reliable.", "label": "positive"},
+        {"id": "n", "text": "The app crashes and the result is frustrating.", "label": "negative"},
+        {"id": "u", "text": "The package includes a cable and a guide.", "label": "neutral"},
+        {"id": "neg", "text": "It is not reliable and syncing never completes.", "label": "negative"},
+    ]
+
+    assert eval_nlp.heuristic_predict(cases) == ["positive", "negative", "neutral", "negative"]
