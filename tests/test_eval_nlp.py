@@ -89,10 +89,18 @@ def test_classifier_predict_handles_mapped_and_missing_dependencies(monkeypatch)
 
 def test_heuristic_predict_covers_basic_sentiment_and_negation():
     cases = [
-        {"id": "p", "text": "The update fixed the crash and now it is reliable.", "label": "positive"},
+        {
+            "id": "p",
+            "text": "The update fixed the crash and now it is reliable.",
+            "label": "positive",
+        },
         {"id": "n", "text": "The app crashes and the result is frustrating.", "label": "negative"},
         {"id": "u", "text": "The package includes a cable and a guide.", "label": "neutral"},
-        {"id": "neg", "text": "It is not reliable and syncing never completes.", "label": "negative"},
+        {
+            "id": "neg",
+            "text": "It is not reliable and syncing never completes.",
+            "label": "negative",
+        },
     ]
 
     assert eval_nlp.heuristic_predict(cases) == ["positive", "negative", "neutral", "negative"]

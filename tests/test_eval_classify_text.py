@@ -7,6 +7,9 @@ import pytest
 
 ROOT = Path(__file__).parent.parent
 CASES_PATH = ROOT / "eval" / "nlp" / "classify-text-cases.json"
+EXPECTED_SINGLE_LABEL = 15
+EXPECTED_MULTI_LABEL = 12
+MIN_LABELS = 2
 
 spec = importlib.util.spec_from_file_location(
     "eval_classify_text", ROOT / "scripts" / "eval-classify-text.py"
@@ -21,21 +24,21 @@ def test_classify_text_eval_set_has_valid_single_and_multi_label_cases():
     assert set(data) == {"single_label", "multi_label"}
     single = data["single_label"]
     multi = data["multi_label"]
-    assert len(single) == 15
-    assert len(multi) == 12
+    assert len(single) == EXPECTED_SINGLE_LABEL
+    assert len(multi) == EXPECTED_MULTI_LABEL
 
     seen_ids = set()
     for case in single:
         assert case["id"] not in seen_ids
         seen_ids.add(case["id"])
         assert isinstance(case["text"], str) and case["text"].strip()
-        assert isinstance(case["labels"], list) and len(case["labels"]) >= 2
+        assert isinstance(case["labels"], list) and len(case["labels"]) >= MIN_LABELS
         assert case["expected"] in case["labels"]
     for case in multi:
         assert case["id"] not in seen_ids
         seen_ids.add(case["id"])
         assert isinstance(case["text"], str) and case["text"].strip()
-        assert isinstance(case["labels"], list) and len(case["labels"]) >= 2
+        assert isinstance(case["labels"], list) and len(case["labels"]) >= MIN_LABELS
         assert isinstance(case["expected"], list) and case["expected"]
         assert all(label in case["labels"] for label in case["expected"])
         assert len(set(case["expected"])) == len(case["expected"])
@@ -60,7 +63,12 @@ def test_score_single_label_reports_accuracy_macro_f1_and_confusion():
 
 def test_score_multi_label_reports_exact_match_and_f1():
     cases = [
-        {"id": "a", "text": "x", "labels": ["billing", "tech", "account"], "expected": ["billing", "account"]},
+        {
+            "id": "a",
+            "text": "x",
+            "labels": ["billing", "tech", "account"],
+            "expected": ["billing", "account"],
+        },
         {"id": "b", "text": "x", "labels": ["billing", "tech", "account"], "expected": ["tech"]},
     ]
     preds = [["billing", "account"], ["tech", "account"]]
@@ -80,12 +88,19 @@ def test_ollama_predict_single_and_multi(monkeypatch):
         {"id": "s1", "text": "refund", "labels": ["billing", "tech"], "expected": "billing"},
     ]
     multi = [
-        {"id": "m1", "text": "refund and locked out", "labels": ["billing", "tech"], "expected": ["billing", "tech"]},
+        {
+            "id": "m1",
+            "text": "refund and locked out",
+            "labels": ["billing", "tech"],
+            "expected": ["billing", "tech"],
+        },
     ]
-    responses = iter([
-        io.BytesIO(json.dumps({"response": '{"label":"billing"}'}).encode()),
-        io.BytesIO(json.dumps({"response": '{"labels":["billing","tech"]}'}).encode()),
-    ])
+    responses = iter(
+        [
+            io.BytesIO(json.dumps({"response": '{"label":"billing"}'}).encode()),
+            io.BytesIO(json.dumps({"response": '{"labels":["billing","tech"]}'}).encode()),
+        ]
+    )
     seen_prompts = []
 
     def fake_urlopen(request, timeout):
@@ -133,7 +148,8 @@ def test_classifier_predict_single_and_multi(monkeypatch):
 
         return run
 
-    monkeypatch.setitem(eval_classify_text.sys.modules, "transformers", type("T", (), {"pipeline": fake_pipeline}))
+    fake_transformers = type("T", (), {"pipeline": fake_pipeline})
+    monkeypatch.setitem(eval_classify_text.sys.modules, "transformers", fake_transformers)
     assert eval_classify_text.classifier_predict_single(single, "fake-model") == ["billing"]
     assert eval_classify_text.classifier_predict_multi(multi, "fake-model", threshold=0.5) == [
         ["billing", "tech"]
